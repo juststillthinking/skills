@@ -11,28 +11,38 @@ description: 仅在用户手动调用 $dev-flow 时启动。串行执行系统�
 
 直接调用下列技能，沿用各自的原始提示词和模板。仅在与下述明确规则冲突时，按下述规则执行。
 
+## 评审约束
+
+- 所有评审由主 Agent 统一调度。调用 $requesting-code-review 时只准备评审请求，跳过其内部派发步骤。其他技能要求派发同一项评审时，保留检查要求，合并到本次评审中。
+- 首次送审和复审时，主 Agent 只向评审方发送评审职责、必要上下文和待审材料。将角色指令与材料分开，不转发完整的 dev-flow 或其他角色的技能调用指令。
+- 评审方只使用 $ponytail-review 进行评审，亲自检查并返回结论。不得修改交付物、另行发起评审或委派其他代理。同一交付物的复审复用原评审会话。
+- 前三阶段由主 Agent 直接与用户交互，负责编写文档、送审和处理反馈，不创建任务 session。Claude 负责文档评审。初审通过时直接交付，跳过第 3、4 步。
+
 ## 一、系统需求文档
 
 若选择「跳过」，仍须使用 $grill-with-docs 和用户澄清需求，每次只问一个问题，等待回答后再继续。澄清完成后，将达成共识的需求作为后续阶段的输入，直接询问第二阶段是否执行，跳过下列文档编写和评审步骤。
 
-1. 使用 $written-requirement 制定系统需求文档
-2. 使用 $requesting-code-review 向 claude 发起针对系统需求文档的评审请求，要求 claude 使用 $receiving-code-review 和 $ponytail-review 审核系统需求文档
-3. 不断迭代，直到双方达成一致
-4. 最后修改系统需求文档
+1. 使用 $written-requirement 制定系统需求文档。
+2. 使用 $requesting-code-review 准备评审请求，唤醒 Claude，要求其使用 $ponytail-review 审核需求文档。
+3. 收到评审意见后，使用 $receiving-code-review 评估并处理。
+4. 将处理结果交给原 Claude 会话复审，重复第 3、4 步直到评审通过。
+5. 交付通过评审的系统需求文档。
 
 ## 二、详细设计方案
 
-1. 使用 $written-design 制定详细设计方案
-2. 使用 $requesting-code-review 向 claude 发起针对设计方案的评审请求，要求 claude 使用 $receiving-code-review 和 $ponytail-review 审核设计方案
-3. 不断迭代，直到双方达成一致
-4. 最后修改设计方案
+1. 使用 $written-design 制定详细设计方案。
+2. 使用 $requesting-code-review 准备评审请求，唤醒 Claude，要求其使用 $ponytail-review 审核设计方案。
+3. 收到评审意见后，使用 $receiving-code-review 评估并处理。
+4. 将处理结果交给原 Claude 会话复审，重复第 3、4 步直到评审通过。
+5. 交付通过评审的详细设计方案。
 
 ## 三、实施计划
 
-1. 使用 $writing-plans 制定实施计划，在原模板中按下方规则拆分任务并自查
-2. 使用 $requesting-code-review 向 claude 发起实施计划评审，附上下方拆分和派发规则，要求 claude 使用 $receiving-code-review 和 $ponytail-review 审核计划
-3. 不断迭代，直到双方达成一致
-4. 最后修改实施计划
+1. 使用 $writing-plans 制定实施计划，在原模板中按下方规则拆分任务并自查。
+2. 使用 $requesting-code-review 准备评审请求，附上下方拆分和派发规则，唤醒 Claude，要求其使用 $ponytail-review 审核计划。
+3. 收到评审意见后，使用 $receiving-code-review 评估并处理。
+4. 将处理结果交给原 Claude 会话复审，重复第 3、4 步直到评审通过。
+5. 交付通过评审的实施计划。
 
 ### 按可独立验收的结果拆分
 
@@ -70,19 +80,32 @@ description: 仅在用户手动调用 $dev-flow 时启动。串行执行系统�
 - **加锁策略**。不同文件并行修改，同一文件的不同函数或数据项并行准备、增量合并，同一处修改串行处理。仅在写回和提交时短暂独占，遇到冲突停止写入，禁止覆盖其他进程的修改。
 
 ### Code Review 闭环
-- 每个任务返回后，为它创建一个专用的 code review subagent：
-   - 你使用 $requesting-code-review` 向该 subagent 发起针对当前任务的评审请求；
-   - 要求该 subagent 使用 $receiving-code-review 和 $ponytail-review 处理评审请求；
-   - 同一任务的后续评审复用同一个 code review subagent。
-- 你（主 agent）只是任务 session 与 code review subagent 之间的桥梁，只转发、不加工任何一方的内容：
-   - 将评审意见原封不动地转给任务 session，要求其使用 $requesting-code-review 评估并处理；
-   - 任务 session 修改完成后，将修改结论原封不动地转回 code review subagent 继续评审；
-   - 如此循环，直到评审不再提出需要处理的问题为止。
+
+#### 主 Agent
+
+- 为每个任务维护任务 session 与专用原生评审 subagent 的对应关系。
+- 只负责调度和原样转发双方消息，不加载评审相关技能，不总结、不加工、不裁决，不参与具体评审或修改。
+
+#### 任务 session
+
+- 完成任务后，使用 $requesting-code-review 准备评审请求，只将面向评审方的完整请求返回给主 Agent，不自行派发评审。
+- 收到反馈后，使用 $receiving-code-review 评估并处理，将修改及验证结果或异议依据连同复审材料返回给主 Agent。
+
+#### 评审 subagent
+
+- 使用 $ponytail-review 进行首次评审和复审，检查交付成果、修复结果和异议依据，明确返回评审通过或仍需处理的问题。
+
+#### 执行流程
+
+1. 首次收到任务的评审请求时，主 Agent 创建该任务专用的评审 subagent，原样转发请求。
+2. 主 Agent 将评审结论原样转发给原任务 session。若评审通过，该任务的评审结束。
+3. 若仍有问题，主 Agent 将任务 session 返回的处理结果和复审材料原样转发给原评审 subagent，重复第 2、3 步。
+4. 双方出现无法解决的分歧时，主 Agent 将双方意见原样提交用户决定。
 
 ### 过程控制
 - 各阶段的 Claude 和 subagent 调用均采用阻塞式等待，禁止轮询。并发时先派发可启动的任务，再阻塞等待任一任务返回。
 - 每个任务返回后，若执行时间过长，分析并说明具体原因。
-- 若某个任务多次尝试仍无法解决，由你为该 subagent 制定详细的实施计划，再让其继续执行。
+- 若某个任务多次尝试仍无法解决，要求原任务 session 分析原因、调整实施方案并继续执行。需要用户决策时，由主 Agent 原样转达。
 - 每次委派前，检查实际发送给子 agent 的 prompt 是否包含完整的 Testing Policy；若未包含，必须补全后才能发起调用。
 
 ### Testing Policy
