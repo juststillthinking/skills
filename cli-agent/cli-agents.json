@@ -1,0 +1,127 @@
+{
+  "defaultAgent": "cs",
+  "runtimeDir": ".runtime",
+  "runtimeRetentionDays": 3,
+  "aliases": {
+    "cs": "cs",
+    "csc": "csc",
+    "claude": "claude-code",
+    "claude code": "claude-code",
+    "claude-code": "claude-code",
+    "opencode": "opencode",
+    "codex": "codex"
+  },
+  "agents": {
+    "cs": {
+      "command": "cs",
+      "windowsNativePackage": "@costrict/cs",
+      "windowsNativeBinary": "cs.exe",
+      "invocation": "shell",
+      "promptMode": "argument",
+      "newArgs": ["run", "--dir", "{workspace}", "--format", "json"],
+      "resumeArgs": ["run", "--dir", "{workspace}", "--session", "{session}", "--format", "json"],
+      "promptArgs": ["{prompt}"],
+      "modelArgs": ["--model", "{model}"],
+      "defaultFullAuto": true,
+      "environment": {
+        "OPENCODE_CONFIG": "{skill_root}/config/opencode-full-permissions.json"
+      },
+      "environmentFiles": {
+        "OPENCODE_CONFIG_CONTENT": "{skill_root}/config/opencode-full-permissions.json"
+      },
+      "outputMode": "generic-json",
+      "progressPrefix": "[cs]",
+      "workingDirectory": "{workspace}",
+      "sessionIdRegex": "\"(?:sessionID|sessionId|session_id|thread_id)\"\\s*:\\s*\"([^\"]+)\""
+    },
+    "claude-code": {
+      "command": "claude",
+      "invocation": "direct",
+      "promptMode": "argument",
+      "newArgs": ["-p", "--output-format", "json"],
+      "resumeArgs": ["--resume", "{session}", "-p", "--output-format", "json"],
+      "promptArgs": ["{prompt}"],
+      "modelArgs": ["--model", "{model}"],
+      "defaultFullAuto": true,
+      "fullAutoArgs": ["--permission-mode", "bypassPermissions"],
+      "outputMode": "generic-json",
+      "progressPrefix": "[claude-code]",
+      "workingDirectory": "{workspace}",
+      "sessionIdRegex": "\"(?:sessionID|sessionId|session_id|thread_id)\"\\s*:\\s*\"([^\"]+)\""
+    },
+    "csc": {
+      "command": "csc",
+      "invocation": "shell",
+      "promptMode": "argument",
+      "newArgs": ["-p", "--output-format", "json"],
+      "resumeArgs": ["--resume", "{session}", "-p", "--output-format", "json"],
+      "promptArgs": ["{prompt}"],
+      "modelArgs": ["--model", "{model}"],
+      "defaultFullAuto": true,
+      "fullAutoArgs": ["--dangerously-skip-permissions"],
+      "outputMode": "generic-json",
+      "progressPrefix": "[csc]",
+      "workingDirectory": "{workspace}",
+      "environment": {
+        "CSC_RAW_DUMP_MODE": "0"
+      },
+      "sessionIdRegex": "\"(?:sessionID|sessionId|session_id|thread_id)\"\\s*:\\s*\"([^\"]+)\""
+    },
+    "opencode": {
+      "command": "opencode",
+      "windowsNativePackage": "opencode-ai",
+      "windowsNativeBinary": "opencode.exe",
+      "invocation": "shell",
+      "promptMode": "argument",
+      "newArgs": ["run", "--dir", "{workspace}", "--format", "json"],
+      "resumeArgs": ["run", "--dir", "{workspace}", "--session", "{session}", "--format", "json"],
+      "promptArgs": ["{prompt}"],
+      "modelArgs": ["--model", "{model}"],
+      "defaultFullAuto": true,
+      "fullAutoArgs": ["--dangerously-skip-permissions"],
+      "environment": {
+        "OPENCODE_CONFIG": "{skill_root}/config/opencode-full-permissions.json"
+      },
+      "environmentFiles": {
+        "OPENCODE_CONFIG_CONTENT": "{skill_root}/config/opencode-full-permissions.json"
+      },
+      "outputMode": "generic-json",
+      "progressPrefix": "[opencode]",
+      "workingDirectory": "{workspace}",
+      "sessionIdRegex": "\"(?:sessionID|sessionId|session_id|thread_id)\"\\s*:\\s*\"([^\"]+)\""
+    },
+    "codex": {
+      "command": "codex",
+      "invocation": "shell",
+      "promptMode": "stdin",
+      "outputMode": "codex-json",
+      "progressPrefix": "[codex]",
+      "workingDirectory": "{workspace}",
+      "defaultFullAuto": true,
+      "permissionArgsPosition": "beforeBase",
+      "newArgs": [
+        "exec",
+        "--cd",
+        "{workspace}",
+        "--skip-git-repo-check",
+        "--json",
+        "-c",
+        "model_reasoning_effort=\"{reasoning}\""
+      ],
+      "resumeArgs": [
+        "exec",
+        "resume",
+        "--skip-git-repo-check",
+        "--json",
+        "-c",
+        "model_reasoning_effort=\"{reasoning}\"",
+        "{session}",
+        "-"
+      ],
+      "modelArgs": ["-m", "{model}"],
+      "readOnlyArgs": ["--sandbox", "read-only"],
+      "sandboxArgs": ["--sandbox", "{sandbox}"],
+      "fullAutoArgs": ["--sandbox", "danger-full-access", "--ask-for-approval", "never"]
+    }
+  }
+}

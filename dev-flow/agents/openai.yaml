@@ -1,0 +1,7 @@
+interface:
+  display_name: "串行开发流程"
+  short_description: "手动启动需求、设计、计划与执行，每个阶段都可单独跳过"
+  default_prompt: "用 $dev-flow 处理我的需求，每个阶段开始前先问我是否跳过。"
+
+policy:
+  allow_implicit_invocation: false

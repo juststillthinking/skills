@@ -1,0 +1,3 @@
+interface:
+  display_name: "系统需求文档"
+  short_description: "逐项澄清系统需求，编写可验收的需求规格说明书并独立评审"
